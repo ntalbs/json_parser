@@ -66,8 +66,15 @@ impl<'a> Scanner<'a> {
                 self.pos.line += 1;
                 self.pos.col = 0;
             }
-            '"' => self.string(),
-            '-' | '0'..='9' => self.number(),
+            '"' => {
+                if let Some(token) = self.string() {
+                    self.add_token(token);
+                }
+            },
+            '-' | '0'..='9' => {
+                let token = self.number();
+                self.add_token(token);
+            },
             _ => {
                 if self.is_alpha(c) {
                     self.keyword();
@@ -121,7 +128,7 @@ impl<'a> Scanner<'a> {
         self.iter.peek()
     }
 
-    fn string(&mut self) {
+    fn string(&mut self) -> Option<Token<'a>> {
         let mut escape = false;
         loop {
             let c = self.peek();
@@ -141,7 +148,7 @@ impl<'a> Scanner<'a> {
                 }
                 Some('\n') | None => {
                     self.add_error("Unterminated string".to_string());
-                    return;
+                    return None;
                 }
                 Some(_) => {}
             }
@@ -151,14 +158,14 @@ impl<'a> Scanner<'a> {
         self.advance();
         let lexeme = &self.source[self.start..self.current];
         let val = &self.source[self.start + 1..self.current - 1];
-        self.add_token(Token::String {
+        Some(Token::String {
             lexeme,
             val,
             pos: self.start_pos,
-        });
+        })
     }
 
-    fn number(&mut self) {
+    fn number(&mut self) -> Token<'a> {
         self.digits();
 
         if let Some('.') = self.peek() {
@@ -168,11 +175,11 @@ impl<'a> Scanner<'a> {
 
         let lexeme = &self.source[self.start..self.current];
         let val = lexeme.parse::<f64>().unwrap();
-        self.add_token(Token::Number {
+        Token::Number {
             lexeme,
             val,
             pos: self.start_pos,
-        });
+        }
     }
 
     fn digits(&mut self) {
