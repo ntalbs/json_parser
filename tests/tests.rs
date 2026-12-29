@@ -1,4 +1,5 @@
 use json_parser::Json;
+use p_test::p_test;
 use std::str::FromStr;
 
 #[test]
@@ -15,22 +16,19 @@ fn test_json_literals() {
     assert_eq!(json, Json::Str("a\\\"bc".to_string()));
 }
 
-#[test]
-fn test_json_invalid_literals() {
-    let invalid_literals = vec![
-        ("123.x", "Unexpected token"),
-        ("truefalse", "Unexpected token"),
-        ("\"hello", "Unterminated string"),
-    ];
-    for (json, err_mesg) in invalid_literals {
-        match Json::from_str(json) {
-            Ok(_) => {
-                // ignore
-            }
-            Err(e) => {
-                assert!(e.len() == 1);
-                assert!(e[0].message.contains(err_mesg));
-            }
+#[p_test (
+    ("123.x", "Unexpected token"),
+    ("truefalse", "Unexpected token"),
+    ("\"hello", "Unterminated string"),
+)]
+fn test_json_invalid_literals(json: &str, err_mesg: &str) {
+    match Json::from_str(json) {
+        Ok(_) => {
+            // ignore
+        }
+        Err(e) => {
+            assert!(e.len() == 1);
+            assert!(e[0].message.contains(err_mesg));
         }
     }
 }
